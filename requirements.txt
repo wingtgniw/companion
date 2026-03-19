@@ -1,0 +1,5 @@
+PyQt5>=5.15.0
+python-pptx>=0.6.21
+python-docx>=0.8.11
+pywin32>=306
+Pillow>=10.0.0
