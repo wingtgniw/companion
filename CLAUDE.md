@@ -11,6 +11,9 @@ python -m pywin32_postinstall -install   # COM 모듈 등록
 
 # 앱 실행
 python main.py
+
+# 테스트용 PPTX/DOCX 파일 생성 (test/ 디렉토리에 샘플 파일도 있음)
+python create_test_files.py
 ```
 
 > Windows 전용 앱이다. `win32com`(pywin32)이 필요하므로 Windows + PowerPoint/한글 설치 환경에서만 동작한다.
@@ -34,11 +37,17 @@ core/
 
 utils/
   └─ worker.py         — RenderWorker (전체 슬라이드), SingleSlideRenderWorker (단건 재렌더링)
+
+test/                  — 실제 HWP/PPTX 샘플 파일 (수동 테스트용)
 ```
 
 ### 핵심 데이터 구조 — PptExtractor 캐시
 
-`PptExtractor._slide_shapes`는 슬라이드별 shape 정보를 `(left, top, width, height, text, real_idx)` 튜플 리스트로 캐시한다. **`real_idx`는 python-pptx의 `slide.shapes[real_idx]`에 대응**하며, shape 추가/삭제 시 인덱스가 바뀌므로 반드시 `_refresh_slide_cache(slide_idx)`를 호출해야 한다. 모든 도형 수정 메서드(`update_shape_*`, `add_shape`, `delete_shape`)가 이 패턴을 따른다.
+`PptExtractor._slide_shapes`는 슬라이드별 shape 정보를 `(left, top, width, height, text, real_idx, depth)` 튜플 리스트로 캐시한다.
+
+- **`real_idx`**: python-pptx의 `slide.shapes[real_idx]`에 대응. GroupShape 자식은 `real_idx = -1`이며 직접 편집 불가.
+- **`depth`**: 그룹 중첩 깊이 (최상위 도형은 `0`). GroupShape 자식은 재귀적으로 flat하게 펼쳐서 저장됨.
+- shape 추가/삭제 시 인덱스가 바뀌므로 반드시 `_refresh_slide_cache(slide_idx)`를 호출해야 한다. 모든 도형 수정 메서드(`update_shape_*`, `add_shape`, `delete_shape`)가 이 패턴을 따른다.
 
 좌표계: EMU(English Metric Units)를 기본으로 사용하고, PNG 픽셀 좌표로 변환할 때 `RENDER_W/slide_width`, `RENDER_H/slide_height` 비율을 곱한다.
 
